@@ -1,52 +1,106 @@
-import { pgTable, text, serial, integer, boolean, timestamp, decimal, varchar } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, timestamp, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { users } from "./models/auth";
 
-export * from "./models/auth";
-
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export const services = pgTable("services", {
-  id: serial("id").primaryKey(),
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  description: text("description").notNull(),
-  basePrice: integer("base_price").notNull(), // In cents
-  priceMultiplier: decimal("price_multiplier").notNull(), // Per unit weight
-  estimatedDays: integer("estimated_days").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  isAdmin: boolean("is_admin").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const usersRelations = relations(users, ({ many }) => ({
+  shipments: many(shipments),
+}));
 
 export const shipments = pgTable("shipments", {
-  id: serial("id").primaryKey(),
-  trackingNumber: text("tracking_number").notNull().unique(),
-  userId: varchar("user_id").references(() => users.id),
-  serviceId: integer("service_id").references(() => services.id).notNull(),
-  status: text("status").notNull().default("pending"), // pending, in_transit, delivered
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  trackingId: varchar("tracking_id", { length: 20 }).notNull().unique(),
+  senderName: text("sender_name").notNull(),
+  recipientName: text("recipient_name").notNull(),
   origin: text("origin").notNull(),
   destination: text("destination").notNull(),
-  weight: integer("weight").notNull(), // in grams or oz
-  price: integer("price").notNull(), // Total price in cents
-  paymentStatus: text("payment_status").default("unpaid"),
-  stripePaymentIntentId: text("stripe_payment_intent_id"),
-  createdAt: timestamp("created_at").defaultNow(),
+  weightKg: integer("weight_kg"),
+  status: text("status").notNull().default("Created"),
+  createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const insertServiceSchema = createInsertSchema(services).omit({ id: true });
-export const insertShipmentSchema = createInsertSchema(shipments).omit({ 
-  id: true, 
-  trackingNumber: true, 
-  createdAt: true, 
-  paymentStatus: true,
-  stripePaymentIntentId: true 
+export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
+  createdBy: one(users, {
+    fields: [shipments.createdById],
+    references: [users.id],
+  }),
+  events: many(shipmentEvents),
+}));
+
+export const shipmentEvents = pgTable("shipment_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  shipmentId: varchar("shipment_id").references(() => shipments.id).notNull(),
+  status: text("status").notNull(),
+  location: text("location").notNull(),
+  note: text("note"),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
-export type Service = typeof services.$inferSelect;
-export type InsertService = z.infer<typeof insertServiceSchema>;
+export const shipmentEventsRelations = relations(shipmentEvents, ({ one }) => ({
+  shipment: one(shipments, {
+    fields: [shipmentEvents.shipmentId],
+    references: [shipments.id],
+  }),
+}));
 
+export const insertUserSchema = createInsertSchema(users).pick({
+  name: true,
+  email: true,
+  passwordHash: true,
+});
+
+export const registerSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
+
+export const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(1, "Password is required"),
+});
+
+export const insertShipmentSchema = createInsertSchema(shipments).omit({
+  id: true,
+  trackingId: true,
+  status: true,
+  createdById: true,
+  createdAt: true,
+});
+
+export const createShipmentSchema = z.object({
+  senderName: z.string().min(2, "Sender name is required"),
+  recipientName: z.string().min(2, "Recipient name is required"),
+  origin: z.string().min(2, "Origin is required"),
+  destination: z.string().min(2, "Destination is required"),
+  weightKg: z.number().optional(),
+});
+
+export const insertShipmentEventSchema = createInsertSchema(shipmentEvents).omit({
+  id: true,
+  timestamp: true,
+});
+
+export const addEventSchema = z.object({
+  status: z.string().min(1, "Status is required"),
+  location: z.string().min(1, "Location is required"),
+  note: z.string().optional(),
+});
+
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
 export type Shipment = typeof shipments.$inferSelect;
 export type InsertShipment = z.infer<typeof insertShipmentSchema>;
+export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
+export type InsertShipmentEvent = z.infer<typeof insertShipmentEventSchema>;

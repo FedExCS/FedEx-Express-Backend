@@ -1,141 +1,250 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { api, buildUrl } from "@shared/routes";
+import { 
+  hashPassword, 
+  comparePassword, 
+  generateToken, 
+  authMiddleware,
+  adminMiddleware,
+  generateTrackingId,
+  type AuthenticatedRequest 
+} from "./auth";
+import { registerSchema, loginSchema, createShipmentSchema, addEventSchema } from "@shared/schema";
 import { z } from "zod";
-import { setupAuth } from "./replit_integrations/auth";
-import { InsertShipment } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // Setup Auth
-  await setupAuth(app);
 
-  // Services
-  app.get(api.services.list.path, async (req, res) => {
-    const services = await storage.getServices();
-    res.json(services);
-  });
-
-  // Shipments
-  app.post(api.shipments.create.path, async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
-    }
-
+  app.post("/api/auth/register", async (req, res) => {
     try {
-      const input = api.shipments.create.input.parse(req.body);
+      const parsed = registerSchema.safeParse(req.body);
       
-      // Calculate price based on service and weight
-      const service = await storage.getService(input.serviceId);
-      if (!service) {
-        return res.status(400).json({ message: "Invalid service ID" });
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+        return;
       }
 
-      const price = service.basePrice + (Number(service.priceMultiplier) * input.weight);
-      
-      // Generate tracking number
-      const trackingNumber = "FEDEX-" + Math.random().toString(36).substring(2, 10).toUpperCase();
+      const { name, email, password } = parsed.data;
 
-      // User ID from Replit Auth claims
-      const userId = (req.user as any).claims.sub;
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        res.status(400).json({ error: "Email already registered" });
+        return;
+      }
 
-      const shipmentData: InsertShipment = {
-        ...input,
-        userId: userId,
-        trackingNumber,
-        price: Math.round(price),
-        status: "pending",
-        paymentStatus: "paid", // Mocking payment for now as 'paid'
-        stripePaymentIntentId: "mock_pi_" + Math.random().toString(36).substring(7),
-      };
+      const passwordHash = await hashPassword(password);
+      const user = await storage.createUser({ name, email, passwordHash });
+      const token = generateToken(user.id);
 
-      const shipment = await storage.createShipment(shipmentData);
-      res.status(201).json(shipment);
+      res.json({
+        token,
+        user: { id: user.id, name: user.name, email: user.email, isAdmin: user.isAdmin || false }
+      });
     } catch (err) {
-      if (err instanceof z.ZodError) {
-        res.status(400).json({
-          message: err.errors[0].message,
-          field: err.errors[0].path.join('.'),
-        });
-      } else {
-        console.error(err);
-        res.status(500).json({ message: "Internal Server Error" });
+      console.error("Register error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+        return;
       }
+
+      const { email, password } = parsed.data;
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        res.status(400).json({ error: "Invalid email or password" });
+        return;
+      }
+
+      const validPassword = await comparePassword(password, user.passwordHash);
+      if (!validPassword) {
+        res.status(400).json({ error: "Invalid email or password" });
+        return;
+      }
+
+      const token = generateToken(user.id);
+
+      res.json({
+        token,
+        user: { id: user.id, name: user.name, email: user.email, isAdmin: user.isAdmin || false }
+      });
+    } catch (err) {
+      console.error("Login error:", err);
+      res.status(500).json({ error: "Server error" });
     }
   });
 
-  app.get(api.shipments.list.path, async (req, res) => {
-    if (!req.isAuthenticated()) {
-      return res.status(401).json({ message: "Unauthorized" });
+  app.post("/api/shipments", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const parsed = createShipmentSchema.safeParse(req.body);
+      
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+        return;
+      }
+
+      const { senderName, recipientName, origin, destination, weightKg } = parsed.data;
+      const trackingId = generateTrackingId();
+
+      const shipment = await storage.createShipment({
+        trackingId,
+        senderName,
+        recipientName,
+        origin,
+        destination,
+        weightKg: weightKg || null,
+        status: "Created",
+        createdById: req.user!.id
+      });
+
+      await storage.createShipmentEvent({
+        shipmentId: shipment.id,
+        status: "Created",
+        location: origin,
+        note: "Shipment created and ready for pickup"
+      });
+
+      res.json({ shipment });
+    } catch (err) {
+      console.error("Create shipment error:", err);
+      res.status(500).json({ error: "Server error" });
     }
-    const userId = (req.user as any).claims.sub;
-    const shipments = await storage.getShipmentsByUser(userId);
-    res.json(shipments);
   });
 
-  app.get(api.shipments.get.path, async (req, res) => {
-    const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-
-    const shipment = await storage.getShipment(id);
-    if (!shipment) {
-      return res.status(404).json({ message: "Shipment not found" });
+  app.get("/api/shipments", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const shipments = await storage.getShipmentsByUserId(req.user!.id);
+      res.json({ shipments });
+    } catch (err) {
+      console.error("Get shipments error:", err);
+      res.status(500).json({ error: "Server error" });
     }
-
-    // Only allow owner to view details
-    const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
-    if (!userId || userId !== shipment.userId) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-
-    res.json(shipment);
   });
 
-  app.get(api.shipments.track.path, async (req, res) => {
-    const trackingNumber = req.params.trackingNumber;
-    const shipment = await storage.getShipmentByTracking(trackingNumber);
-    
-    if (!shipment) {
-      return res.status(404).json({ message: "Shipment not found" });
+  app.get("/api/shipments/track/:trackingId", async (req, res) => {
+    try {
+      const { trackingId } = req.params;
+      
+      const shipment = await storage.getShipmentByTrackingId(trackingId);
+      if (!shipment) {
+        res.status(404).json({ error: "Shipment not found" });
+        return;
+      }
+
+      const events = await storage.getShipmentEvents(shipment.id);
+
+      res.json({ shipment, events });
+    } catch (err) {
+      console.error("Track shipment error:", err);
+      res.status(500).json({ error: "Server error" });
     }
-    
-    // Publicly accessible
-    res.json(shipment);
   });
 
-  // Seed Data
-  await seedDatabase();
+  app.post("/api/shipments/:trackingId/event", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { trackingId } = req.params;
+      const parsed = addEventSchema.safeParse(req.body);
+      
+      if (!parsed.success) {
+        res.status(400).json({ error: parsed.error.errors[0]?.message || "Invalid input" });
+        return;
+      }
+
+      const { status, location, note } = parsed.data;
+
+      const shipment = await storage.getShipmentByTrackingId(trackingId);
+      if (!shipment) {
+        res.status(404).json({ error: "Shipment not found" });
+        return;
+      }
+
+      const event = await storage.createShipmentEvent({
+        shipmentId: shipment.id,
+        status,
+        location,
+        note: note || null
+      });
+
+      const updatedShipment = await storage.updateShipmentStatus(trackingId, status);
+
+      res.json({ shipment: updatedShipment, event });
+    } catch (err) {
+      console.error("Add event error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  app.get("/api/admin/users", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      const safeUsers = users.map(({ passwordHash, ...user }) => user);
+      res.json({ users: safeUsers });
+    } catch (err) {
+      console.error("Get all users error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  app.get("/api/admin/shipments", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const shipments = await storage.getAllShipments();
+      res.json({ shipments });
+    } catch (err) {
+      console.error("Get all shipments error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  app.patch("/api/admin/users/:id", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const { isAdmin } = req.body;
+
+      if (typeof isAdmin !== "boolean") {
+        res.status(400).json({ error: "isAdmin must be a boolean" });
+        return;
+      }
+
+      const user = await storage.updateUserAdminStatus(id, isAdmin);
+      if (!user) {
+        res.status(404).json({ error: "User not found" });
+        return;
+      }
+
+      const { passwordHash, ...safeUser } = user;
+      res.json({ user: safeUser });
+    } catch (err) {
+      console.error("Update user admin status error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  app.delete("/api/admin/shipments/:id", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteShipment(id);
+      
+      if (!deleted) {
+        res.status(404).json({ error: "Shipment not found" });
+        return;
+      }
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Delete shipment error:", err);
+      res.status(500).json({ error: "Server error" });
+    }
+  });
 
   return httpServer;
-}
-
-async function seedDatabase() {
-  const services = await storage.getServices();
-  if (services.length === 0) {
-    console.log("Seeding services...");
-    await storage.createService({
-      name: "Express Saver",
-      description: "Delivery by end of day, 3 business days.",
-      basePrice: 1000, // $10.00
-      priceMultiplier: "0.50", // $0.50 per gram/unit
-      estimatedDays: 3
-    });
-    await storage.createService({
-      name: "Standard Overnight",
-      description: "Next-business-day delivery by 3 p.m.",
-      basePrice: 2500, // $25.00
-      priceMultiplier: "1.20",
-      estimatedDays: 1
-    });
-    await storage.createService({
-      name: "International Priority",
-      description: "Time-definite delivery to 220+ countries.",
-      basePrice: 5000, // $50.00
-      priceMultiplier: "2.50",
-      estimatedDays: 5
-    });
-  }
 }
