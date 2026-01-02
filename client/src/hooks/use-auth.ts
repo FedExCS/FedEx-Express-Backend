@@ -1,0 +1,80 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, type InsertUser } from "@shared/routes";
+import { z } from "zod";
+
+// Helper to handle API requests and Zod validation
+async function fetchAndValidate<T>(
+  url: string,
+  schema: z.ZodSchema<T>,
+  options?: RequestInit
+): Promise<T> {
+  const res = await fetch(url, { ...options, credentials: "include" });
+  if (res.status === 401 || res.status === 403) {
+    if (url === api.auth.me.path) return null as T;
+    throw new Error("Unauthorized");
+  }
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || "An error occurred");
+  }
+  const data = await res.json();
+  return schema.parse(data);
+}
+
+export function useUser() {
+  return useQuery({
+    queryKey: [api.auth.me.path],
+    queryFn: () => fetchAndValidate(api.auth.me.path, api.auth.me.responses[200].nullable()),
+    retry: false,
+  });
+}
+
+export function useLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (credentials: z.infer<typeof api.auth.login.input>) => {
+      const res = await fetch(api.auth.login.path, {
+        method: api.auth.login.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(credentials),
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Invalid credentials");
+      return api.auth.login.responses[200].parse(await res.json());
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData([api.auth.me.path], user);
+    },
+  });
+}
+
+export function useRegister() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: InsertUser) => {
+      const res = await fetch(api.auth.register.path, {
+        method: api.auth.register.method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Registration failed");
+      return api.auth.register.responses[201].parse(await res.json());
+    },
+    onSuccess: (user) => {
+      queryClient.setQueryData([api.auth.me.path], user);
+    },
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await fetch(api.auth.logout.path, { method: api.auth.logout.method, credentials: "include" });
+    },
+    onSuccess: () => {
+      queryClient.setQueryData([api.auth.me.path], null);
+    },
+  });
+}
