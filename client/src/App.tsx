@@ -6,14 +6,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import NotFound from "@/pages/not-found";
-import HomePage from "@/pages/home";
-import AboutPage from "@/pages/about";
-import ServicesPage from "@/pages/services";
-import LoginPage from "@/pages/login";
-import RegisterPage from "@/pages/register";
-import TrackingPage from "@/pages/tracking";
-import DashboardPage from "@/pages/dashboard";
-import AdminPage from "@/pages/admin";
+import HomePage from "@/pages/Home";
+import AboutPage from "@/pages/About";
+import ServicesPage from "@/pages/Services";
+import LoginPage from "@/pages/Login";
+import RegisterPage from "@/pages/Register";
+import TrackingPage from "@/pages/Tracking";
+import DashboardPage from "@/pages/Dashboard";
+import AdminPage from "@/pages/Admin";
 
 function Router() {
   return (

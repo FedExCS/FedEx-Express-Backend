@@ -1,5 +1,5 @@
-import type { Express } from "express";
-import { createServer, type Server } from "http";
+import type { Express, Request } from "express";
+import { type Server } from "http";
 import { storage } from "./storage";
 import { 
   hashPassword, 
@@ -11,14 +11,25 @@ import {
   type AuthenticatedRequest 
 } from "./auth";
 import { registerSchema, loginSchema, createShipmentSchema, addEventSchema } from "@shared/schema";
-import { z } from "zod";
+import { api } from "@shared/routes";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
 
-  app.post("/api/auth/register", async (req, res) => {
+  app.get(api.auth.me.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
+    const user = await storage.getUser(req.user!.id);
+    if (!user) return res.status(401).json(null);
+    res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      isAdmin: user.isAdmin,
+    });
+  });
+
+  app.post(api.auth.register.path, async (req, res) => {
     try {
       const parsed = registerSchema.safeParse(req.body);
       
@@ -49,7 +60,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/auth/login", async (req, res) => {
+  app.post(api.auth.login.path, async (req, res) => {
     try {
       const parsed = loginSchema.safeParse(req.body);
       
@@ -84,7 +95,12 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/shipments", authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.services.list.path, async (req, res) => {
+    const services = await storage.getAllServices ? await (storage as any).getAllServices() : [];
+    res.json(services);
+  });
+
+  app.post(api.shipments.create.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const parsed = createShipmentSchema.safeParse(req.body);
       
@@ -121,7 +137,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/shipments", authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.shipments.list.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const shipments = await storage.getShipmentsByUserId(req.user!.id);
       res.json({ shipments });
@@ -131,7 +147,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/shipments/track/:trackingId", async (req, res) => {
+  app.get(api.shipments.track.path, async (req, res) => {
     try {
       const { trackingId } = req.params;
       
@@ -150,7 +166,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/shipments/:trackingId/event", authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.post(api.shipments.addEvent.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const { trackingId } = req.params;
       const parsed = addEventSchema.safeParse(req.body);
@@ -184,64 +200,22 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/admin/users", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.admin.users.path, adminMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const users = await storage.getAllUsers();
-      const safeUsers = users.map(({ passwordHash, ...user }) => user);
-      res.json({ users: safeUsers });
+      res.json({ users });
     } catch (err) {
       console.error("Get all users error:", err);
       res.status(500).json({ error: "Server error" });
     }
   });
 
-  app.get("/api/admin/shipments", adminMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.admin.shipments.path, adminMiddleware, async (req: AuthenticatedRequest, res) => {
     try {
       const shipments = await storage.getAllShipments();
       res.json({ shipments });
     } catch (err) {
       console.error("Get all shipments error:", err);
-      res.status(500).json({ error: "Server error" });
-    }
-  });
-
-  app.patch("/api/admin/users/:id", adminMiddleware, async (req: AuthenticatedRequest, res) => {
-    try {
-      const { id } = req.params;
-      const { isAdmin } = req.body;
-
-      if (typeof isAdmin !== "boolean") {
-        res.status(400).json({ error: "isAdmin must be a boolean" });
-        return;
-      }
-
-      const user = await storage.updateUserAdminStatus(id, isAdmin);
-      if (!user) {
-        res.status(404).json({ error: "User not found" });
-        return;
-      }
-
-      const { passwordHash, ...safeUser } = user;
-      res.json({ user: safeUser });
-    } catch (err) {
-      console.error("Update user admin status error:", err);
-      res.status(500).json({ error: "Server error" });
-    }
-  });
-
-  app.delete("/api/admin/shipments/:id", adminMiddleware, async (req: AuthenticatedRequest, res) => {
-    try {
-      const { id } = req.params;
-      const deleted = await storage.deleteShipment(id);
-      
-      if (!deleted) {
-        res.status(404).json({ error: "Shipment not found" });
-        return;
-      }
-
-      res.json({ success: true });
-    } catch (err) {
-      console.error("Delete shipment error:", err);
       res.status(500).json({ error: "Server error" });
     }
   });

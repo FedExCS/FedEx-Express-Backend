@@ -2,7 +2,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
 import { useServices } from "@/hooks/use-services";
 import { useCreateShipment } from "@/hooks/use-shipments";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -10,7 +10,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { ArrowLeft, ArrowRight, Package, MapPin, Scale, DollarSign, Check } from "lucide-react";
 
-// Step schemas
 const step1Schema = z.object({
   origin: z.string().min(2, "Origin is required"),
   destination: z.string().min(2, "Destination is required"),
@@ -38,7 +37,7 @@ export default function CreateShipment() {
 
   const handleStep2Submit = (data: z.infer<typeof step2Schema>) => {
     setFormData(prev => ({ ...prev, ...data }));
-    setStep(3); // Payment step
+    setStep(3);
   };
 
   const handlePayment = async () => {
@@ -47,20 +46,18 @@ export default function CreateShipment() {
     const selectedService = services?.find(s => s.id === formData.serviceId);
     if (!selectedService) return;
 
-    // Calculate price
     const price = selectedService.basePrice + (Number(selectedService.priceMultiplier) * formData.weight);
 
     try {
       await createMutation.mutateAsync({
         origin: formData.origin,
         destination: formData.destination,
-        weight: formData.weight,
-        serviceId: formData.serviceId,
-        price,
+        weightKg: formData.weight / 1000,
+        senderName: "Demo User", // Default values for now as per zip logic
+        recipientName: "Recipient",
         status: "pending",
-        paymentStatus: "paid", // Simulated payment success
       });
-      setStep(4); // Success step
+      setStep(4);
     } catch (error) {
       console.error("Failed to create shipment:", error);
     }
@@ -71,7 +68,6 @@ export default function CreateShipment() {
       <Navbar />
       
       <main className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-20">
-        {/* Progress Bar */}
         <div className="mb-12">
           <div className="flex justify-between mb-4">
             <span className={`text-sm font-bold ${step >= 1 ? 'text-primary' : 'text-gray-400'}`}>Details</span>
@@ -117,7 +113,7 @@ export default function CreateShipment() {
               )}
               {step === 4 && (
                 <Step4Success 
-                  trackingNumber={createMutation.data?.trackingNumber || ""} 
+                  trackingId={(createMutation.data as any)?.shipment?.trackingId || ""} 
                 />
               )}
             </AnimatePresence>
@@ -291,7 +287,6 @@ function Step3Payment({ formData, services, onPay, isProcessing, onBack }: { for
       </div>
 
       <div className="pt-6 space-y-4">
-        {/* Mock Payment Element */}
         <div className="p-4 border border-gray-200 rounded-xl flex items-center gap-3">
           <div className="w-8 h-5 bg-gray-200 rounded"></div>
           <span className="text-gray-500 text-sm">•••• •••• •••• 4242</span>
@@ -308,7 +303,7 @@ function Step3Payment({ formData, services, onPay, isProcessing, onBack }: { for
   );
 }
 
-function Step4Success({ trackingNumber }: { trackingNumber: string }) {
+function Step4Success({ trackingId }: { trackingId: string }) {
   return (
     <motion.div 
       initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
@@ -324,7 +319,7 @@ function Step4Success({ trackingNumber }: { trackingNumber: string }) {
       
       <div className="bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl p-6 mb-8 inline-block">
         <p className="text-3xl font-mono font-bold text-primary tracking-wider select-all">
-          {trackingNumber}
+          {trackingId}
         </p>
       </div>
 
@@ -332,7 +327,7 @@ function Step4Success({ trackingNumber }: { trackingNumber: string }) {
         <Link href="/dashboard">
           <Button variant="outline">Back to Dashboard</Button>
         </Link>
-        <Link href={`/tracking/${trackingNumber}`}>
+        <Link href={`/tracking?id=${trackingId}`}>
           <Button>Track Shipment</Button>
         </Link>
       </div>

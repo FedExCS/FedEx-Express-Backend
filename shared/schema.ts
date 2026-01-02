@@ -1,6 +1,5 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, jsonb, boolean } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { pgTable, text, serial, integer, boolean, timestamp, decimal, varchar } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -13,94 +12,67 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const usersRelations = relations(users, ({ many }) => ({
-  shipments: many(shipments),
-}));
+export const services = pgTable("services", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  basePrice: integer("base_price").notNull(),
+  priceMultiplier: decimal("price_multiplier", { precision: 10, scale: 2 }).notNull(),
+  estimatedDays: integer("estimated_days").notNull(),
+});
 
 export const shipments = pgTable("shipments", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  trackingId: varchar("tracking_id", { length: 20 }).notNull().unique(),
+  id: serial("id").primaryKey(),
+  trackingId: text("tracking_id").notNull().unique(),
   senderName: text("sender_name").notNull(),
   recipientName: text("recipient_name").notNull(),
   origin: text("origin").notNull(),
   destination: text("destination").notNull(),
-  weightKg: integer("weight_kg"),
+  weightKg: decimal("weight_kg", { precision: 10, scale: 2 }),
   status: text("status").notNull().default("Created"),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const shipmentsRelations = relations(shipments, ({ one, many }) => ({
-  createdBy: one(users, {
-    fields: [shipments.createdById],
-    references: [users.id],
-  }),
-  events: many(shipmentEvents),
-}));
-
 export const shipmentEvents = pgTable("shipment_events", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  shipmentId: varchar("shipment_id").references(() => shipments.id).notNull(),
+  id: serial("id").primaryKey(),
+  shipmentId: integer("shipment_id").references(() => shipments.id, { onDelete: 'cascade' }).notNull(),
   status: text("status").notNull(),
   location: text("location").notNull(),
   note: text("note"),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
 });
 
-export const shipmentEventsRelations = relations(shipmentEvents, ({ one }) => ({
-  shipment: one(shipments, {
-    fields: [shipmentEvents.shipmentId],
-    references: [shipments.id],
-  }),
-}));
-
-export const insertUserSchema = createInsertSchema(users).pick({
+export const registerSchema = createInsertSchema(users).pick({
   name: true,
   email: true,
-  passwordHash: true,
-});
-
-export const registerSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+}).extend({
+  password: z.string().min(6),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email(),
+  password: z.string(),
 });
 
-export const insertShipmentSchema = createInsertSchema(shipments).omit({
-  id: true,
-  trackingId: true,
+export const createShipmentSchema = createInsertSchema(shipments).pick({
+  senderName: true,
+  recipientName: true,
+  origin: true,
+  destination: true,
+}).extend({
+  weightKg: z.coerce.number().optional(),
+});
+
+export const addEventSchema = createInsertSchema(shipmentEvents).pick({
   status: true,
-  createdById: true,
-  createdAt: true,
+  location: true,
+  note: true,
 });
 
-export const createShipmentSchema = z.object({
-  senderName: z.string().min(2, "Sender name is required"),
-  recipientName: z.string().min(2, "Recipient name is required"),
-  origin: z.string().min(2, "Origin is required"),
-  destination: z.string().min(2, "Destination is required"),
-  weightKg: z.number().optional(),
-});
-
-export const insertShipmentEventSchema = createInsertSchema(shipmentEvents).omit({
-  id: true,
-  timestamp: true,
-});
-
-export const addEventSchema = z.object({
-  status: z.string().min(1, "Status is required"),
-  location: z.string().min(1, "Location is required"),
-  note: z.string().optional(),
-});
-
-export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+export type InsertUser = typeof users.$inferInsert;
 export type Shipment = typeof shipments.$inferSelect;
-export type InsertShipment = z.infer<typeof insertShipmentSchema>;
+export type InsertShipment = typeof shipments.$inferInsert;
 export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
-export type InsertShipmentEvent = z.infer<typeof insertShipmentEventSchema>;
+export type InsertShipmentEvent = typeof shipmentEvents.$inferInsert;
