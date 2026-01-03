@@ -1,5 +1,15 @@
-import { NeonAuth } from '@neondatabase/neon-js/auth';
+import { createClient } from '@neondatabase/neon-js';
 
-export const authClient = new NeonAuth({
-  project_id: import.meta.env.VITE_NEON_PROJECT_ID || '',
+const projectId = import.meta.env.VITE_NEON_PROJECT_ID || '';
+
+const client = createClient({
+  auth: {
+    url: `https://${projectId}.neon.tech`,
+  },
+  dataApi: {
+    url: `https://${projectId}.neon.tech`,
+  },
 });
+
+// Based on @neondatabase/neon-js exports, use createClient().auth
+export const authClient = client.auth;
