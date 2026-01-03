@@ -45,7 +45,7 @@ task = "workflow.run"
 args = "Project"
 
 [agent]
-integrations = ["javascript_log_in_with_replit:2.0.0"]
+integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_openai_ai_integrations:2.0.0"]
 
 [objectStorage]
 defaultBucketID = "replit-objstore-000282db-55d7-47be-a823-6b81d70f625d"
