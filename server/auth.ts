@@ -33,7 +33,7 @@ export function verifyToken(token: string): { id: string } | null {
 }
 
 export async function authMiddleware(
-  req: AuthenticatedRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
@@ -65,7 +65,7 @@ export async function authMiddleware(
 }
 
 export async function adminMiddleware(
-  req: AuthenticatedRequest,
+  req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
