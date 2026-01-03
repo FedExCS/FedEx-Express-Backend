@@ -3,7 +3,8 @@ import {
   users, shipments, shipmentEvents,
   type User, type InsertUser,
   type Shipment, type InsertShipment,
-  type ShipmentEvent, type InsertShipmentEvent
+  type ShipmentEvent, type InsertShipmentEvent,
+  type Service, type InsertService
 } from "@shared/schema";
 import { eq, desc } from "drizzle-orm";
 

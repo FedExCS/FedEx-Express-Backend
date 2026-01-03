@@ -100,7 +100,7 @@ export async function registerRoutes(
     res.json(services);
   });
 
-  app.post(api.shipments.create.path, authMiddleware, async (req: Request, res) => {
+  app.post(api.shipments.create.path, authMiddleware, async (req, res) => {
     try {
       const parsed = createShipmentSchema.safeParse(req.body);
       
@@ -138,7 +138,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.shipments.list.path, authMiddleware, async (req: Request, res) => {
+  app.get(api.shipments.list.path, authMiddleware, async (req, res) => {
     try {
       const shipments = await storage.getShipmentsByUserId((req as any).user!.id);
       res.json({ shipments });
@@ -167,7 +167,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.shipments.addEvent.path, authMiddleware, async (req: Request, res) => {
+  app.post(api.shipments.addEvent.path, authMiddleware, async (req, res) => {
     try {
       const { trackingId } = req.params;
       const parsed = addEventSchema.safeParse(req.body);
@@ -201,7 +201,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.users.path, adminMiddleware, async (req: Request, res) => {
+  app.get(api.admin.users.path, adminMiddleware, async (req, res) => {
     try {
       const users = await storage.getAllUsers();
       res.json({ users });
@@ -211,7 +211,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.shipments.path, adminMiddleware, async (req: Request, res) => {
+  app.get(api.admin.shipments.path, adminMiddleware, async (req, res) => {
     try {
       const shipments = await storage.getAllShipments();
       res.json({ shipments });

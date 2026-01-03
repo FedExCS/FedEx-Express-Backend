@@ -78,3 +78,5 @@ export type Shipment = typeof shipments.$inferSelect;
 export type InsertShipment = typeof shipments.$inferInsert;
 export type ShipmentEvent = typeof shipmentEvents.$inferSelect;
 export type InsertShipmentEvent = typeof shipmentEvents.$inferInsert;
+export type Service = typeof services.$inferSelect;
+export type InsertService = typeof services.$inferInsert;
