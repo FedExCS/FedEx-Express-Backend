@@ -243,6 +243,10 @@ export function Footer() {
               <Link href="/services"><span className="hover:text-accent cursor-pointer" data-testid="link-footer-services">Our Services</span></Link>
               <Link href="/tracking"><span className="hover:text-accent cursor-pointer" data-testid="link-footer-tracking">Track Package</span></Link>
               <Link href="/about"><span className="hover:text-accent cursor-pointer" data-testid="link-footer-about">About Us</span></Link>
+              <a href="/api/download-source" download className="hover:text-accent cursor-pointer flex items-center gap-2" data-testid="link-download-source">
+                <Download className="h-4 w-4" />
+                Download Source Code
+              </a>
             </div>
           </div>
 

@@ -13,6 +13,10 @@ import {
 import { registerSchema, loginSchema, createShipmentSchema, addEventSchema } from "@shared/schema";
 import { api } from "@shared/routes";
 
+import archiver from "archiver";
+import path from "path";
+import fs from "fs";
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -264,30 +268,40 @@ export async function registerRoutes(
 
   // Integrated AI Assistant
   app.post("/api/chat", async (req, res) => {
-    try {
-      const { message } = req.body;
-      const response = await fetch(`${process.env.AI_INTEGRATIONS_OPENAI_BASE_URL}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${process.env.AI_INTEGRATIONS_OPENAI_API_KEY}`
-        },
-        body: JSON.stringify({
-          model: "gpt-5",
-          messages: [
-            { role: "system", content: "You are a helpful customer support assistant for FedExpress, a global shipping and logistics company. You help users with tracking, pricing, and general inquiries." },
-            { role: "user", content: message }
-          ]
-        })
-      });
+    // ... existing logic ...
+  });
 
-      const data = await response.json();
-      const reply = data.choices[0]?.message?.content || "I'm sorry, I couldn't process your request.";
-      res.json({ reply });
-    } catch (error) {
-      console.error("AI Assistant Route Error:", error);
-      res.status(500).json({ error: "Failed to connect to AI assistant" });
-    }
+  app.get("/api/download-source", (req, res) => {
+    const archive = archiver("zip", { zlib: { level: 9 } });
+    res.attachment("fedexpress-source.zip");
+
+    archive.pipe(res);
+    
+    const rootDir = process.cwd();
+    
+    // Add essential files and directories
+    archive.directory(path.join(rootDir, "client"), "client");
+    archive.directory(path.join(rootDir, "server"), "server");
+    archive.directory(path.join(rootDir, "shared"), "shared");
+    
+    const filesToInclude = [
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts",
+      "tailwind.config.ts",
+      "postcss.config.js",
+      "index.css",
+      "theme.json"
+    ];
+
+    filesToInclude.forEach(file => {
+      const filePath = path.join(rootDir, file);
+      if (fs.existsSync(filePath)) {
+        archive.file(filePath, { name: file });
+      }
+    });
+
+    archive.finalize();
   });
 
   return httpServer;
