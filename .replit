@@ -33,11 +33,19 @@ args = "Start application"
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
+mode = "parallel"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Project"
+
 [agent]
 integrations = ["javascript_log_in_with_replit:2.0.0"]
+
+[objectStorage]
+defaultBucketID = "replit-objstore-000282db-55d7-47be-a823-6b81d70f625d"
