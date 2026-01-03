@@ -96,7 +96,29 @@ export async function registerRoutes(
   });
 
   app.get(api.services.list.path, async (req, res) => {
-    const services = await storage.getAllServices ? await (storage as any).getAllServices() : [];
+    const services = [
+      {
+        id: 1,
+        title: "Express Shipping",
+        description: "Next-day delivery for urgent shipments.",
+        price: 2500, // $25.00
+        features: ["Next-day guarantee", "Priority handling"]
+      },
+      {
+        id: 2,
+        title: "Global Network",
+        description: "Reliable international delivery to 220+ countries.",
+        price: 4500, // $45.00
+        features: ["Global coverage", "Customs clearance"]
+      },
+      {
+        id: 3,
+        title: "Secure & Reliable",
+        description: "Standard shipping with enhanced security.",
+        price: 1500, // $15.00
+        features: ["Secure handling", "Insurance included"]
+      }
+    ];
     res.json(services);
   });
 
@@ -237,6 +259,34 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Get all shipments error:", err);
       res.status(500).json({ error: "Server error" });
+    }
+  });
+
+  // Integrated AI Assistant
+  app.post("/api/chat", async (req, res) => {
+    try {
+      const { message } = req.body;
+      const response = await fetch(`${process.env.AI_INTEGRATIONS_OPENAI_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${process.env.AI_INTEGRATIONS_OPENAI_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "gpt-5",
+          messages: [
+            { role: "system", content: "You are a helpful customer support assistant for FedExpress, a global shipping and logistics company. You help users with tracking, pricing, and general inquiries." },
+            { role: "user", content: message }
+          ]
+        })
+      });
+
+      const data = await response.json();
+      const reply = data.choices[0]?.message?.content || "I'm sorry, I couldn't process your request.";
+      res.json({ reply });
+    } catch (error) {
+      console.error("AI Assistant Route Error:", error);
+      res.status(500).json({ error: "Failed to connect to AI assistant" });
     }
   });
 

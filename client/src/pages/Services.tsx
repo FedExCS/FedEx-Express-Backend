@@ -22,27 +22,30 @@ export default function ServicesPage() {
   const mainServices = [
     {
       icon: Zap,
-      title: "Express Delivery",
+      title: "Express Shipping",
       description: "Next-day delivery for urgent shipments. Available for domestic and select international destinations.",
       features: ["Next-day guarantee", "Priority handling", "Real-time tracking", "Signature confirmation"],
-      badge: "Most Popular",
-      badgeVariant: "default" as const
+      badge: "Fastest",
+      badgeVariant: "default" as const,
+      price: "$25.00"
     },
     {
-      icon: Truck,
-      title: "Ground Shipping",
-      description: "Cost-effective ground transportation for standard shipments with reliable delivery windows.",
-      features: ["Economical rates", "2-5 day delivery", "Full tracking", "Insurance included"],
-      badge: "Best Value",
-      badgeVariant: "secondary" as const
-    },
-    {
-      icon: Plane,
-      title: "International Air",
+      icon: Globe,
+      title: "Global Network",
       description: "Fast international delivery via our global air freight network to 220+ countries.",
       features: ["Global coverage", "Customs clearance", "Express options", "Door-to-door service"],
       badge: "Global",
-      badgeVariant: "outline" as const
+      badgeVariant: "outline" as const,
+      price: "$45.00"
+    },
+    {
+      icon: Shield,
+      title: "Secure & Reliable",
+      description: "Standard shipping with enhanced security and reliable delivery windows.",
+      features: ["Secure handling", "2-5 day delivery", "Full tracking", "Insurance included"],
+      badge: "Reliable",
+      badgeVariant: "secondary" as const,
+      price: "$15.00"
     }
   ];
 
@@ -121,6 +124,7 @@ export default function ServicesPage() {
                   </div>
                   <CardTitle data-testid={`text-service-title-${index}`}>{service.title}</CardTitle>
                   <CardDescription>{service.description}</CardDescription>
+                  <div className="mt-2 text-2xl font-bold text-primary">{service.price}</div>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <ul className="space-y-2">

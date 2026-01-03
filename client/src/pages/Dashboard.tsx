@@ -258,8 +258,15 @@ function ShipmentCard({ shipment }: { shipment: Shipment }) {
                   {shipment.status}
                 </Badge>
                 {!shipment.isPaid && (
-                  <Badge variant="outline" className="text-xs bg-orange-500/10 text-orange-600 border-orange-200">
-                    Unpaid (${((shipment.trackingFee || 0) / 100).toFixed(2)})
+                  <Badge 
+                    variant="outline" 
+                    className="text-xs bg-orange-500/10 text-orange-600 border-orange-200 cursor-pointer hover:bg-orange-500/20"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      window.open("https://buy.stripe.com/test_demo", "_blank");
+                    }}
+                  >
+                    Pay Fee (${((shipment.trackingFee || 0) / 100).toFixed(2)})
                   </Badge>
                 )}
               </div>
