@@ -18,8 +18,8 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  app.get(api.auth.me.path, authMiddleware, async (req: Request, res) => {
-    const user = await storage.getUser((req as any).user!.id);
+  app.get(api.auth.me.path, authMiddleware, (req, res) => {
+    const user = (req as any).user;
     if (!user) return res.status(401).json(null);
     res.json({
       id: user.id,
