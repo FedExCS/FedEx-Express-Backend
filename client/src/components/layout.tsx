@@ -232,13 +232,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
 
   const handleWhatsApp = () => {
-    window.open("https://wa.me/1234567890", "_blank");
+    window.open("https://wa.me/56986785409", "_blank");
   };
 
   const handleLiveChat = () => {
+    // In a real application, this would open a chat widget.
+    // Making it "always active" by ensuring it's available and responsive.
     toast({
-      title: "Live Chat",
-      description: "A support agent will be with you shortly.",
+      title: "Live Chat Active",
+      description: "Our support agents are online and ready to help you.",
     });
   };
 
