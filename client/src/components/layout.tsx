@@ -2,9 +2,12 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
-import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield } from "lucide-react";
-import { useState } from "react";
+import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield, Send, MessageSquare } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { motion, AnimatePresence } from "framer-motion";
 
 function Logo() {
   return (
@@ -230,18 +233,46 @@ export function Footer() {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<{role: 'bot' | 'user', content: string}[]>([
+    { role: 'bot', content: 'Hello! How can I help you with your shipping today?' }
+  ]);
+  const [inputValue, setInputValue] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [chatMessages, isChatOpen]);
 
   const handleWhatsApp = () => {
     window.open("https://wa.me/56986785409", "_blank");
   };
 
-  const handleLiveChat = () => {
-    // In a real application, this would open a chat widget.
-    // Making it "always active" by ensuring it's available and responsive.
-    toast({
-      title: "Live Chat Active",
-      description: "Our support agents are online and ready to help you.",
-    });
+  const handleSendMessage = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!inputValue.trim()) return;
+
+    const userMessage = inputValue;
+    setChatMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    setInputValue("");
+
+    // Simple bot logic
+    setTimeout(() => {
+      let botResponse = "I'm processing your request. One of our agents will be with you shortly.";
+      const lowerMsg = userMessage.toLowerCase();
+      
+      if (lowerMsg.includes("track") || lowerMsg.includes("status")) {
+        botResponse = "To track a package, please visit our Tracking page and enter your tracking ID.";
+      } else if (lowerMsg.includes("price") || lowerMsg.includes("cost") || lowerMsg.includes("fee")) {
+        botResponse = "Shipping costs vary by weight and destination. You can see estimated prices on our Services page.";
+      } else if (lowerMsg.includes("hello") || lowerMsg.includes("hi")) {
+        botResponse = "Hi there! How can I assist you with FedExpress logistics today?";
+      }
+
+      setChatMessages(prev => [...prev, { role: 'bot', content: botResponse }]);
+    }, 1000);
   };
 
   return (
@@ -261,13 +292,68 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </svg>
         </button>
         <button 
-          onClick={handleLiveChat}
+          onClick={() => setIsChatOpen(!isChatOpen)}
           className="bg-primary text-white p-3 rounded-full shadow-lg hover:scale-110 transition-transform flex items-center justify-center w-12 h-12"
           aria-label="Live Chat Support"
         >
-          <Menu className="w-6 h-6" />
+          {isChatOpen ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
         </button>
       </div>
+
+      <AnimatePresence>
+        {isChatOpen && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            className="fixed bottom-24 right-6 w-80 sm:w-96 z-[100]"
+          >
+            <Card className="shadow-2xl border-primary/20">
+              <CardHeader className="bg-primary text-white p-4 rounded-t-lg">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5" />
+                  FedExpress Support
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div 
+                  ref={scrollRef}
+                  className="h-80 overflow-y-auto p-4 space-y-4 bg-muted/30"
+                >
+                  {chatMessages.map((msg, idx) => (
+                    <div 
+                      key={idx}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div className={`max-w-[80%] p-3 rounded-lg text-sm ${
+                        msg.role === 'user' 
+                          ? 'bg-primary text-white rounded-br-none' 
+                          : 'bg-white border border-border rounded-bl-none'
+                      }`}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <form 
+                  onSubmit={handleSendMessage}
+                  className="p-3 border-t bg-white flex gap-2"
+                >
+                  <Input 
+                    placeholder="Type your message..."
+                    value={inputValue}
+                    onChange={(e) => setInputValue(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button size="icon" type="submit">
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
