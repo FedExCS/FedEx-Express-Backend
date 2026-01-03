@@ -29,7 +29,8 @@ import {
   Search,
   RefreshCw,
   Download,
-  User as UserIcon
+  User as UserIcon,
+  ArrowRight
 } from "lucide-react";
 import type { Shipment } from "@shared/schema";
 
