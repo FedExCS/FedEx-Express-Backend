@@ -27,7 +27,7 @@ export default function ServicesPage() {
       features: ["Next-day guarantee", "Priority handling", "Real-time tracking", "Signature confirmation"],
       badge: "Fastest",
       badgeVariant: "default" as const,
-      price: "$25.00"
+      price: "$98.55"
     },
     {
       icon: Globe,
@@ -36,7 +36,7 @@ export default function ServicesPage() {
       features: ["Global coverage", "Customs clearance", "Express options", "Door-to-door service"],
       badge: "Global",
       badgeVariant: "outline" as const,
-      price: "$45.00"
+      price: "$158.55"
     },
     {
       icon: Shield,
@@ -45,7 +45,7 @@ export default function ServicesPage() {
       features: ["Secure handling", "2-5 day delivery", "Full tracking", "Insurance included"],
       badge: "Reliable",
       badgeVariant: "secondary" as const,
-      price: "$15.00"
+      price: "$198.55"
     }
   ];
 

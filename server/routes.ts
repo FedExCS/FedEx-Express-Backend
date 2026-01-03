@@ -101,21 +101,21 @@ export async function registerRoutes(
         id: 1,
         title: "Express Shipping",
         description: "Next-day delivery for urgent shipments.",
-        price: 2500, // $25.00
+        price: 9855, // $98.55
         features: ["Next-day guarantee", "Priority handling"]
       },
       {
         id: 2,
         title: "Global Network",
         description: "Reliable international delivery to 220+ countries.",
-        price: 4500, // $45.00
+        price: 15855, // $158.55
         features: ["Global coverage", "Customs clearance"]
       },
       {
         id: 3,
         title: "Secure & Reliable",
         description: "Standard shipping with enhanced security.",
-        price: 1500, // $15.00
+        price: 19855, // $198.55
         features: ["Secure handling", "Insurance included"]
       }
     ];
