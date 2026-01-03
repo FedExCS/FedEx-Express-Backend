@@ -201,6 +201,25 @@ export async function registerRoutes(
     }
   });
 
+  // Webhook for third-party payment processing (placeholder)
+  app.post("/api/webhooks/payment", async (req, res) => {
+    try {
+      const { client_reference_id, status } = req.body;
+      if (status === "complete" && client_reference_id) {
+        await storage.updateShipmentPaymentStatus(client_reference_id, true);
+        // Also update status to "Paid" or "Created" if it was "Pending Payment"
+        const shipment = await storage.getShipmentByTrackingId(client_reference_id);
+        if (shipment && shipment.status === "Pending Payment") {
+          await storage.updateShipmentStatus(client_reference_id, "Shipment Confirmed");
+        }
+      }
+      res.json({ received: true });
+    } catch (err) {
+      console.error("Payment webhook error:", err);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
   app.get(api.admin.users.path, adminMiddleware, async (req, res) => {
     try {
       const users = await storage.getAllUsers();

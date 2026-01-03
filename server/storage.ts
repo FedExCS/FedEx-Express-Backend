@@ -32,6 +32,8 @@ export interface IStorage {
   // Events
   createShipmentEvent(event: any): Promise<ShipmentEvent>;
   getShipmentEvents(shipmentId: number): Promise<ShipmentEvent[]>;
+
+  updateShipmentPaymentStatus(trackingId: string, isPaid: boolean): Promise<Shipment>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -108,6 +110,15 @@ export class DatabaseStorage implements IStorage {
 
   async getShipmentEvents(shipmentId: number): Promise<ShipmentEvent[]> {
     return await db.select().from(shipmentEvents).where(eq(shipmentEvents.shipmentId, shipmentId)).orderBy(desc(shipmentEvents.timestamp));
+  }
+  async updateShipmentPaymentStatus(trackingId: string, isPaid: boolean): Promise<Shipment> {
+    const [shipment] = await db
+      .update(shipments)
+      .set({ isPaid })
+      .where(eq(shipments.trackingId, trackingId))
+      .returning();
+    if (!shipment) throw new Error("Shipment not found");
+    return shipment;
   }
 }
 

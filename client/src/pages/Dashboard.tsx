@@ -231,6 +231,14 @@ function ShipmentCard({ shipment }: { shipment: Shipment }) {
   };
 
   const handleCardClick = () => {
+    if (!shipment.isPaid) {
+      toast({
+        title: "Payment Required",
+        description: "Please pay the shipping fee to see tracking details.",
+      });
+      window.open(`https://buy.stripe.com/test_demo_link?client_reference_id=${shipment.trackingId}`, "_blank");
+      return;
+    }
     navigate(`/tracking?id=${shipment.trackingId}`);
   };
 
@@ -244,11 +252,16 @@ function ShipmentCard({ shipment }: { shipment: Shipment }) {
             </div>
             <div>
               <div className="font-semibold flex items-center gap-2 flex-wrap" data-testid={`text-tracking-id-${shipment.trackingId}`}>
-                {shipment.trackingId}
+                {shipment.trackingId || "ID Pending"}
                 <Badge className={`text-xs ${getStatusColor(shipment.status)}`}>
                   <StatusIcon className="h-3 w-3 mr-1" />
                   {shipment.status}
                 </Badge>
+                {!shipment.isPaid && (
+                  <Badge variant="outline" className="text-xs bg-orange-500/10 text-orange-600 border-orange-200">
+                    Unpaid (${((shipment.trackingFee || 0) / 100).toFixed(2)})
+                  </Badge>
+                )}
               </div>
               <div className="text-sm text-muted-foreground mt-1">
                 {shipment.senderName} → {shipment.recipientName}
