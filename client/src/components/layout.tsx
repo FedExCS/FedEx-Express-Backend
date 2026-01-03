@@ -2,12 +2,14 @@ import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
-import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield, Send, MessageSquare } from "lucide-react";
+import { useTranslation } from "@/lib/i18n";
+import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield, Send, MessageSquare, Globe } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 function Logo() {
   return (
@@ -22,6 +24,28 @@ function Logo() {
         </div>
       </div>
     </Link>
+  );
+}
+
+function LanguageToggle() {
+  const { language, setLanguage } = useTranslation();
+  
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="text-primary-foreground/90 hover:text-accent hover:bg-white/10">
+          <Globe className="h-5 w-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onClick={() => setLanguage("en")} className={language === "en" ? "bg-accent/10" : ""}>
+          English
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setLanguage("es")} className={language === "es" ? "bg-accent/10" : ""}>
+          Español
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -48,12 +72,13 @@ function ThemeToggle() {
 function NavLinks({ onItemClick }: { onItemClick?: () => void }) {
   const [location] = useLocation();
   const { isAuthenticated, isAdmin, logout } = useAuth();
+  const { t } = useTranslation();
 
   const links = [
-    { href: "/", label: "Home" },
-    { href: "/services", label: "Services" },
-    { href: "/tracking", label: "Track" },
-    { href: "/about", label: "About" },
+    { href: "/", label: t("nav_home") },
+    { href: "/services", label: t("nav_services") },
+    { href: "/tracking", label: t("nav_track") },
+    { href: "/about", label: t("nav_about") },
   ];
 
   const isActive = (href: string) => {
@@ -90,7 +115,7 @@ function NavLinks({ onItemClick }: { onItemClick?: () => void }) {
               onClick={onItemClick}
               data-testid="link-nav-dashboard"
             >
-              Dashboard
+              {t("nav_dashboard")}
             </span>
           </Link>
           {isAdmin && (
@@ -120,7 +145,7 @@ function NavLinks({ onItemClick }: { onItemClick?: () => void }) {
             data-testid="button-logout"
           >
             <LogOut className="h-4 w-4 mr-1" />
-            Logout
+            {t("nav_logout")}
           </Button>
         </>
       ) : (
@@ -132,7 +157,7 @@ function NavLinks({ onItemClick }: { onItemClick?: () => void }) {
             data-testid="link-nav-login"
           >
             <User className="h-4 w-4 mr-1" />
-            Login
+            {t("nav_login")}
           </Button>
         </Link>
       )}
@@ -151,10 +176,14 @@ export function Header() {
           
           <nav className="hidden md:flex items-center gap-6">
             <NavLinks />
-            <ThemeToggle />
+            <div className="flex items-center gap-2">
+              <LanguageToggle />
+              <ThemeToggle />
+            </div>
           </nav>
 
           <div className="flex md:hidden items-center gap-2">
+            <LanguageToggle />
             <ThemeToggle />
             <Button
               variant="ghost"
@@ -233,9 +262,10 @@ export function Footer() {
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState<{role: 'bot' | 'user', content: string}[]>([
-    { role: 'bot', content: 'Hello! How can I help you with your shipping today?' }
+    { role: 'bot', content: t('chat_welcome') }
   ]);
   const [inputValue, setInputValue] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -340,7 +370,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className="p-3 border-t bg-white flex gap-2"
                 >
                   <Input 
-                    placeholder="Type your message..."
+                    placeholder={t('chat_placeholder')}
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
                     className="flex-1"

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useTranslation } from "@/lib/i18n";
 import { 
   Package, 
   Truck, 
@@ -23,6 +24,7 @@ export default function HomePage() {
   const [trackingResult, setTrackingResult] = useState<{ status?: string; error?: string; destination?: string } | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [, navigate] = useLocation();
+  const { t } = useTranslation();
 
   const handleQuickTrack = async () => {
     if (!trackingInput.trim()) {
@@ -91,15 +93,11 @@ export default function HomePage() {
               </Badge>
               
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight" data-testid="text-hero-title">
-                Ship with{" "}
-                <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                  Confidence
-                </span>
+                {t("hero_title")}
               </h1>
               
               <p className="text-lg text-muted-foreground max-w-lg" data-testid="text-hero-description">
-                Instant quotes, real-time tracking, and simple API-driven automation. 
-                Your packages, delivered faster than ever.
+                {t("hero_subtitle")}
               </p>
               
               <div className="flex flex-wrap gap-4">
@@ -128,7 +126,7 @@ export default function HomePage() {
               <CardContent className="space-y-4">
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Enter tracking ID (e.g., FDXABC123)"
+                    placeholder={t("track_placeholder")}
                     value={trackingInput}
                     onChange={(e) => setTrackingInput(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleQuickTrack()}
@@ -139,7 +137,7 @@ export default function HomePage() {
                     disabled={isTracking}
                     data-testid="button-quick-track"
                   >
-                    {isTracking ? "..." : "Track"}
+                    {isTracking ? "..." : t("track_button")}
                   </Button>
                 </div>
                 
