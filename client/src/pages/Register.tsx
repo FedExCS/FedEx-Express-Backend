@@ -47,7 +47,7 @@ export default function RegisterPage() {
         title: "Account created!",
         description: "Welcome to FedExpress."
       });
-      navigate("/dashboard");
+      window.location.href = "/";
     } catch (err) {
       toast({
         title: "Registration failed",

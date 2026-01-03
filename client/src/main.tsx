@@ -9,7 +9,7 @@ import { authClient } from './lib/auth-client';
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <NeonAuthUIProvider emailOTP authClient={authClient}>
+    <NeonAuthUIProvider emailOTP phoneOTP authClient={authClient}>
       <BrowserRouter>
         <App />
       </BrowserRouter>

@@ -37,7 +37,7 @@ export default function LoginPage() {
         title: "Welcome back!",
         description: "You have successfully signed in."
       });
-      navigate("/dashboard");
+      window.location.href = "/";
     } catch (err) {
       toast({
         title: "Login failed",
