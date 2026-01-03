@@ -18,8 +18,8 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  app.get(api.auth.me.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
-    const user = await storage.getUser(req.user!.id);
+  app.get(api.auth.me.path, authMiddleware, async (req: Request, res) => {
+    const user = await storage.getUser((req as any).user!.id);
     if (!user) return res.status(401).json(null);
     res.json({
       id: user.id,
@@ -100,7 +100,7 @@ export async function registerRoutes(
     res.json(services);
   });
 
-  app.post(api.shipments.create.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.post(api.shipments.create.path, authMiddleware, async (req: Request, res) => {
     try {
       const parsed = createShipmentSchema.safeParse(req.body);
       
@@ -119,7 +119,7 @@ export async function registerRoutes(
         destination,
         weightKg: weightKg || null,
         status: "Pending Payment",
-        createdById: req.user!.id,
+        createdById: (req as any).user!.id,
         trackingFee: 500, // $5.00 flat fee for now
         isPaid: false
       });
@@ -138,9 +138,9 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.shipments.list.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.shipments.list.path, authMiddleware, async (req: Request, res) => {
     try {
-      const shipments = await storage.getShipmentsByUserId(req.user!.id);
+      const shipments = await storage.getShipmentsByUserId((req as any).user!.id);
       res.json({ shipments });
     } catch (err) {
       console.error("Get shipments error:", err);
@@ -167,7 +167,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.shipments.addEvent.path, authMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.post(api.shipments.addEvent.path, authMiddleware, async (req: Request, res) => {
     try {
       const { trackingId } = req.params;
       const parsed = addEventSchema.safeParse(req.body);
@@ -201,7 +201,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.users.path, adminMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.admin.users.path, adminMiddleware, async (req: Request, res) => {
     try {
       const users = await storage.getAllUsers();
       res.json({ users });
@@ -211,7 +211,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.shipments.path, adminMiddleware, async (req: AuthenticatedRequest, res) => {
+  app.get(api.admin.shipments.path, adminMiddleware, async (req: Request, res) => {
     try {
       const shipments = await storage.getAllShipments();
       res.json({ shipments });
