@@ -22,7 +22,7 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
 
-  app.get(api.auth.me.path, authMiddleware, (req: any, res) => {
+  app.get(api.auth.me.path, authMiddleware as any, (req: any, res) => {
     const user = req.user;
     if (!user) return res.status(401).json(null);
     res.json({
@@ -126,7 +126,7 @@ export async function registerRoutes(
     res.json(services);
   });
 
-  app.post(api.shipments.create.path, authMiddleware, async (req: any, res) => {
+  app.post(api.shipments.create.path, authMiddleware as any, async (req: any, res) => {
     try {
       const parsed = createShipmentSchema.safeParse(req.body);
       
@@ -164,7 +164,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.shipments.list.path, authMiddleware, async (req: any, res) => {
+  app.get(api.shipments.list.path, authMiddleware as any, async (req: any, res) => {
     try {
       const shipments = await storage.getShipmentsByUserId(req.user!.id);
       res.json({ shipments });
@@ -193,7 +193,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post(api.shipments.addEvent.path, authMiddleware, async (req: any, res) => {
+  app.post(api.shipments.addEvent.path, authMiddleware as any, async (req: any, res) => {
     try {
       const { trackingId } = req.params;
       const parsed = addEventSchema.safeParse(req.body);
@@ -246,7 +246,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.users.path, adminMiddleware, async (req: any, res) => {
+  app.get(api.admin.users.path, adminMiddleware as any, async (req: any, res) => {
     try {
       const users = await storage.getAllUsers();
       res.json({ users });
@@ -256,7 +256,7 @@ export async function registerRoutes(
     }
   });
 
-  app.get(api.admin.shipments.path, adminMiddleware, async (req: any, res) => {
+  app.get(api.admin.shipments.path, adminMiddleware as any, async (req: any, res) => {
     try {
       const shipments = await storage.getAllShipments();
       res.json({ shipments });
@@ -268,10 +268,33 @@ export async function registerRoutes(
 
   // Integrated AI Assistant
   app.post("/api/chat", async (req, res) => {
-    // ... existing logic ...
+    try {
+      const { message } = req.body;
+      const response = await fetch(`${process.env.AI_INTEGRATIONS_OPENAI_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${process.env.AI_INTEGRATIONS_OPENAI_API_KEY}`
+        },
+        body: JSON.stringify({
+          model: "gpt-4o",
+          messages: [
+            { role: "system", content: "You are a helpful customer support assistant for FedExpress, a global shipping and logistics company. You help users with tracking, pricing, and general inquiries." },
+            { role: "user", content: message }
+          ]
+        })
+      });
+
+      const data = await response.json();
+      const reply = data.choices[0]?.message?.content || "I'm sorry, I couldn't process your request.";
+      res.json({ reply });
+    } catch (error) {
+      console.error("AI Assistant Route Error:", error);
+      res.status(500).json({ error: "Failed to connect to AI assistant" });
+    }
   });
 
-  app.get("/api/download-source", (req, res) => {
+  app.get("/api/download-source", adminMiddleware as any, (req, res) => {
     const archive = archiver("zip", { zlib: { level: 9 } });
     res.attachment("fedexpress-source.zip");
 
