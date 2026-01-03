@@ -78,7 +78,7 @@ export function Navbar() {
 
           <div className="fixed bottom-6 right-6 flex flex-col gap-3 z-[100]">
             <a 
-              href="https://wa.me/yournumber" 
+              href="https://wa.me/1234567890" 
               target="_blank" 
               rel="noopener noreferrer"
               className="bg-[#25D366] text-white p-3 rounded-full shadow-lg hover:scale-110 transition-transform"
@@ -89,7 +89,13 @@ export function Navbar() {
             </a>
             <button 
               className="bg-primary text-white p-3 rounded-full shadow-lg hover:scale-110 transition-transform"
-              onClick={() => alert('Live Chat initiated!')}
+              onClick={() => {
+                const { toast } = (window as any).toast || { toast: () => console.log('Live Chat initiated!') };
+                toast({
+                  title: "Live Chat",
+                  description: "A support agent will be with you shortly.",
+                });
+              }}
             >
               <Menu className="w-6 h-6" />
             </button>

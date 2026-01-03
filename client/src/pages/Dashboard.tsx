@@ -297,7 +297,7 @@ export default function DashboardPage() {
   const filteredShipments = searchQuery
     ? shipments.filter(
         (s) =>
-          s.trackingId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (s.trackingId?.toLowerCase() || "").includes(searchQuery.toLowerCase()) ||
           s.recipientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
           s.destination.toLowerCase().includes(searchQuery.toLowerCase())
       )

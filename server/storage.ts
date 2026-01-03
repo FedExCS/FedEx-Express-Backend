@@ -1,6 +1,6 @@
 import { db } from "./db";
 import {
-  users, shipments, shipmentEvents,
+  users, shipments, shipmentEvents, services,
   type User, type InsertUser,
   type Shipment, type InsertShipment,
   type ShipmentEvent, type InsertShipmentEvent,
@@ -107,7 +107,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getShipmentEvents(shipmentId: number): Promise<ShipmentEvent[]> {
-    return await db.select().from(shipmentEvents).where(eq(shipmentEvents.shipmentId, shipmentId)).orderBy(desc(shipmentEvents.createdAt));
+    return await db.select().from(shipmentEvents).where(eq(shipmentEvents.shipmentId, shipmentId)).orderBy(desc(shipmentEvents.timestamp));
   }
 }
 

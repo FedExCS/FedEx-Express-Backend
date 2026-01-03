@@ -2,17 +2,13 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import type { Request, Response, NextFunction } from "express";
 import { storage } from "./storage";
+import { type User } from "@shared/schema";
 
 const JWT_SECRET = process.env.SESSION_SECRET || "fedexpress-demo-secret-key";
 const JWT_EXPIRES_IN = "7d";
 
 export interface AuthenticatedRequest extends Request {
-  user?: {
-    id: string;
-    name: string;
-    email: string;
-    isAdmin?: boolean;
-  };
+  user?: User;
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -63,12 +59,7 @@ export async function authMiddleware(
     return;
   }
 
-  req.user = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    isAdmin: user.isAdmin || false
-  };
+  req.user = user;
 
   next();
 }
@@ -105,12 +96,7 @@ export async function adminMiddleware(
     return;
   }
 
-  req.user = {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    isAdmin: true
-  };
+  req.user = user;
 
   next();
 }
