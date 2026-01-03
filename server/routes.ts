@@ -110,17 +110,18 @@ export async function registerRoutes(
       }
 
       const { senderName, recipientName, origin, destination, weightKg } = parsed.data;
-      const trackingId = generateTrackingId();
-
+      
       const shipment = await storage.createShipment({
-        trackingId,
+        trackingId: null,
         senderName,
         recipientName,
         origin,
         destination,
         weightKg: weightKg || null,
-        status: "Created",
-        createdById: req.user!.id
+        status: "Pending Payment",
+        createdById: req.user!.id,
+        trackingFee: 500, // $5.00 flat fee for now
+        isPaid: false
       });
 
       await storage.createShipmentEvent({

@@ -23,7 +23,7 @@ export const services = pgTable("services", {
 
 export const shipments = pgTable("shipments", {
   id: serial("id").primaryKey(),
-  trackingId: text("tracking_id").notNull().unique(),
+  trackingId: text("tracking_id").unique(),
   senderName: text("sender_name").notNull(),
   recipientName: text("recipient_name").notNull(),
   origin: text("origin").notNull(),
@@ -31,6 +31,8 @@ export const shipments = pgTable("shipments", {
   weightKg: decimal("weight_kg", { precision: 10, scale: 2 }),
   status: text("status").notNull().default("Created"),
   createdById: varchar("created_by_id").references(() => users.id).notNull(),
+  trackingFee: integer("tracking_fee").notNull().default(0),
+  isPaid: boolean("is_paid").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
