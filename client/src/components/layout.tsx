@@ -149,17 +149,30 @@ function NavLinks({ onItemClick }: { onItemClick?: () => void }) {
           </Button>
         </>
       ) : (
-        <Link href="/login">
-          <Button
-            className={`${isActive("/login") ? "bg-accent text-accent-foreground" : "bg-white/10 text-primary-foreground hover:bg-white/20"}`}
-            size="sm"
-            onClick={onItemClick}
-            data-testid="link-nav-login"
-          >
-            <User className="h-4 w-4 mr-1" />
-            {t("nav_login")}
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/login">
+            <Button
+              className={`${isActive("/login") ? "bg-accent text-accent-foreground" : "bg-white/10 text-primary-foreground hover:bg-white/20"}`}
+              size="sm"
+              onClick={onItemClick}
+              data-testid="link-nav-login"
+            >
+              <User className="h-4 w-4 mr-1" />
+              {t("nav_login")}
+            </Button>
+          </Link>
+          <Link href="/register">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onItemClick}
+              className="border-white/20 text-primary-foreground hover:bg-white/10"
+              data-testid="link-nav-register"
+            >
+              Register
+            </Button>
+          </Link>
+        </div>
       )}
     </>
   );
@@ -280,30 +293,31 @@ export function Layout({ children }: { children: React.ReactNode }) {
     window.open("https://wa.me/56986785409", "_blank");
   };
 
-  const handleSendMessage = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!inputValue.trim()) return;
+    // Integrated AI Assistant logic
+    const handleSendMessage = async (e?: React.FormEvent) => {
+      e?.preventDefault();
+      if (!inputValue.trim()) return;
 
-    const userMessage = inputValue;
-    setChatMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-    setInputValue("");
+      const userMessage = inputValue;
+      setChatMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+      setInputValue("");
 
-    // Simple bot logic
-    setTimeout(() => {
-      let botResponse = "I'm processing your request. One of our agents will be with you shortly.";
-      const lowerMsg = userMessage.toLowerCase();
-      
-      if (lowerMsg.includes("track") || lowerMsg.includes("status")) {
-        botResponse = "To track a package, please visit our Tracking page and enter your tracking ID.";
-      } else if (lowerMsg.includes("price") || lowerMsg.includes("cost") || lowerMsg.includes("fee")) {
-        botResponse = "Shipping costs vary by weight and destination. You can see estimated prices on our Services page.";
-      } else if (lowerMsg.includes("hello") || lowerMsg.includes("hi")) {
-        botResponse = "Hi there! How can I assist you with FedExpress logistics today?";
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: userMessage }),
+        });
+
+        if (!response.ok) throw new Error("Failed to get AI response");
+
+        const data = await response.json();
+        setChatMessages(prev => [...prev, { role: 'bot', content: data.reply }]);
+      } catch (error) {
+        console.error("AI Assistant Error:", error);
+        setChatMessages(prev => [...prev, { role: 'bot', content: "I'm sorry, I'm having trouble connecting to the AI assistant. Please try again later." }]);
       }
-
-      setChatMessages(prev => [...prev, { role: 'bot', content: botResponse }]);
-    }, 1000);
-  };
+    };
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
