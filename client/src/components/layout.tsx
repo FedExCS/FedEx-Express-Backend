@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 import { useTranslation } from "@/lib/i18n";
-import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield, Send, MessageSquare, Globe } from "lucide-react";
+import { Package, Truck, MapPin, User, LogOut, Sun, Moon, Menu, X, Shield, Send, MessageSquare, Globe, Download } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
