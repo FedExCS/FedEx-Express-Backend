@@ -219,6 +219,7 @@ function CreateShipmentDialog({ onSuccess }: { onSuccess: () => void }) {
 
 function ShipmentCard({ shipment }: { shipment: Shipment }) {
   const [, navigate] = useLocation();
+  const { toast } = useToast();
   const StatusIcon = getStatusIcon(shipment.status);
 
   const formatDate = (dateString: string | Date) => {

@@ -19,7 +19,7 @@ export async function registerRoutes(
 ): Promise<Server> {
 
   app.get(api.auth.me.path, authMiddleware, (req, res) => {
-    const user = (req as AuthenticatedRequest).user;
+    const user = (req as any).user;
     if (!user) return res.status(401).json(null);
     res.json({
       id: user.id,
@@ -141,7 +141,7 @@ export async function registerRoutes(
         destination,
         weightKg: weightKg || null,
         status: "Pending Payment",
-        createdById: (req as AuthenticatedRequest).user!.id,
+        createdById: (req as any).user!.id,
         trackingFee: 500, // $5.00 flat fee for now
         isPaid: false
       });
@@ -162,7 +162,7 @@ export async function registerRoutes(
 
   app.get(api.shipments.list.path, authMiddleware, async (req, res) => {
     try {
-      const shipments = await storage.getShipmentsByUserId((req as AuthenticatedRequest).user!.id);
+      const shipments = await storage.getShipmentsByUserId((req as any).user!.id);
       res.json({ shipments });
     } catch (err) {
       console.error("Get shipments error:", err);
